@@ -6,7 +6,6 @@ const CartContext = createContext();
 export const CartProvider = ({ children }) => {
   const BASEURL = import.meta.env.VITE_DJANGO_BASE_URL;
 
-  // ✅ ALWAYS ARRAY (IMPORTANT)
   const [cartItems, setCartItems] = useState([]);
   const [total, setTotal] = useState(0);
 
@@ -17,8 +16,18 @@ export const CartProvider = ({ children }) => {
     try {
       const res = await authFetch(`${BASEURL}/api/cart/`);
 
-      // ✅ 401 or error → empty cart
+      // ✅ if API not ok
       if (!res.ok) {
+        setCartItems([]);
+        setTotal(0);
+        return;
+      }
+
+      // ✅ check content type before parsing JSON
+      const contentType = res.headers.get("content-type");
+
+      if (!contentType || !contentType.includes("application/json")) {
+        console.error("API did not return JSON");
         setCartItems([]);
         setTotal(0);
         return;
@@ -26,12 +35,6 @@ export const CartProvider = ({ children }) => {
 
       const data = await res.json();
       console.log("Cart Data:", data);
-
-      /*
-        Backend can return:
-        1) array
-        2) { items: [], total: 0 }
-      */
 
       if (Array.isArray(data)) {
         setCartItems(data);
@@ -48,9 +51,16 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // useEffect(() => {
+  //   fetchCart();
+  // }, []);
   useEffect(() => {
+  const token = localStorage.getItem("access");
+
+  if (token) {
     fetchCart();
-  }, []);
+  }
+}, []);
 
   // =========================
   // Add
